@@ -15,11 +15,11 @@ public class TestingController {
     }
     @GetMapping("/admin")
     String adminAccess(){
-        return "public";
+        return "admin";
     }
     @GetMapping("/user")
     String userAccess(){
-        return "public";
+        return "user";
     }
     @PostMapping("/test")
     String restrictAccess(@RequestBody String name){
