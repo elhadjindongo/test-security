@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class TestingController {
 
-    @GetMapping("/public")
+    @GetMapping("/")
     String publicAccess(){
         return "public";
     }
