@@ -81,7 +81,7 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.GET, "/*").permitAll()
                             .anyRequest().denyAll();
                 }) //if not .authorizeHttpRequests() all endpoint is accessible
-                .httpBasic(Customizer.withDefaults()) // if not config is overriden and there is no auth method and httpBasic is for testing stateless & is not ui customizable & Sent in the Authorization header with every request as a Base64-encoded string and formlogin is statefull & Submitted via an HTTP POST
+                .httpBasic(Customizer.withDefaults()) // if not config is overridden and there is no auth method and httpBasic is for testing stateless & is not ui customizable & Sent in the Authorization header with every request as a Base64-encoded string and formlogin is statefull & Submitted via an HTTP POST
                 .csrf(AbstractHttpConfigurer::disable) // otherwise post request is rejected via postman, swagger or angular etc.
                 .build();
     }
