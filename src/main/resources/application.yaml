@@ -1,7 +1,3 @@
 spring:
   application:
     name: test-security
-  security:
-    user:
-      name: user
-      password: user
