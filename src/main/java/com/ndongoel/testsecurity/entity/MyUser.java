@@ -1,6 +1,7 @@
 package com.ndongoel.testsecurity.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 
 import java.util.Set;
@@ -8,6 +9,7 @@ import java.util.Set;
 @Entity
 public class MyUser {
     @Id
+    @GeneratedValue
     private Long id;
 
     String username;
