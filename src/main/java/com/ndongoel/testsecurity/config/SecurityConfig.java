@@ -3,7 +3,9 @@ package com.ndongoel.testsecurity.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
@@ -18,6 +20,12 @@ public class SecurityConfig {
     }
 
 
+    private final AccessTokenAuthenticationProvider accessTokenAuthenticationProvider; //inject our custom provider
+
+    public SecurityConfig(AccessTokenAuthenticationProvider accessTokenAuthenticationProvider) {
+        this.accessTokenAuthenticationProvider = accessTokenAuthenticationProvider;
+    }
+
     /**
      * this allow to config the security, urls,cors, cqrs etc.
      * you can use wildcards in your endpoint path patterns to match multiple URLs. The patterns provided to request matchers support the following wildcards:
@@ -31,12 +39,20 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        //inject our custom manager
+        MyConfigurer myConfigurer = new MyConfigurer();
+        http.apply(myConfigurer);
+        //as there is not many filterChain we can keep the code concise and get rid of MyConfigurer otherwise the above is recommended approach
+//        http.getSharedObject(AuthenticationManagerBuilder.class)
+//                .authenticationProvider(accessTokenAuthenticationProvider)
+//                .build();
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.POST, "/signup", "/token").permitAll()
                             .anyRequest().authenticated();
                 }) //if not .authorizeHttpRequests() all endpoint is accessible
 //                .httpBasic(Customizer.withDefaults()) // if not config is overridden and there is no auth method and httpBasic is for testing stateless & is not ui customizable & Sent in the Authorization header with every request as a Base64-encoded string and formlogin is statefull & Submitted via an HTTP POST
+                .authenticationProvider(this.accessTokenAuthenticationProvider)
                 .csrf(AbstractHttpConfigurer::disable) // otherwise post request is rejected via postman, swagger or angular etc.
                 .build();
     }

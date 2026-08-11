@@ -4,10 +4,13 @@ import com.ndongoel.testsecurity.entity.AccessToken;
 import com.ndongoel.testsecurity.entity.MyUser;
 import com.ndongoel.testsecurity.service.AccessTokenService;
 import com.ndongoel.testsecurity.service.MyUserServiceDetail;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Objects;
 
 @RestController
 public class TestController {
@@ -26,7 +29,8 @@ public class TestController {
 
     @GetMapping("/")
     String securedPage() {
-        return "you have access !";
+        var token = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getCredentials();
+        return "you have access ! token = " + token;
     }
 
     @PostMapping("/signup")
