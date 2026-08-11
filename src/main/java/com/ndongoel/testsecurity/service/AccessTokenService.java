@@ -3,6 +3,11 @@ package com.ndongoel.testsecurity.service;
 import com.ndongoel.testsecurity.entity.AccessToken;
 import com.ndongoel.testsecurity.entity.MyUser;
 import com.ndongoel.testsecurity.repository.AccessTokenRepository;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.keygen.KeyGenerators;
 import org.springframework.stereotype.Service;
 
@@ -14,20 +19,17 @@ import java.util.Optional;
 public class AccessTokenService {
 
     private final AccessTokenRepository repository;
-    private final MyUserServiceDetail myUserServiceDetail;
+    private final DaoAuthenticationProvider daoAuthenticationProvider;
 
-
-    public AccessToken saveAccessToken(AccessToken accessToken) {
-        return this.repository.save(accessToken);
-    }
 
     public Optional<AccessToken> getByToken(String token) {
         return this.repository.findByToken(token);
     }
 
     public AccessToken generateToken(MyUser myUser) {
-        //check if the user exist better you have to authenticate it
-//        this.myUserServiceDetail.loadUserByUsername(myUser.getUsername());
+            //first authenticate the user
+            Authentication authRequest = UsernamePasswordAuthenticationToken.unauthenticated(myUser.getUsername(), myUser.getPassword());
+            this.daoAuthenticationProvider.authenticate(authRequest);
 
         var bytes = KeyGenerators.secureRandom(10).generateKey();
         var hexString = new BigInteger(1, bytes).toString(16);
@@ -38,9 +40,9 @@ public class AccessTokenService {
         return repository.save(accessToken);
     }
 
-    public AccessTokenService(AccessTokenRepository accessTokenRepository, MyUserServiceDetail myUserServiceDetail) {
+    public AccessTokenService(AccessTokenRepository accessTokenRepository, DaoAuthenticationProvider daoAuthenticationProvider) {
         this.repository = accessTokenRepository;
-        this.myUserServiceDetail = myUserServiceDetail;
+        this.daoAuthenticationProvider = daoAuthenticationProvider;
     }
 
 

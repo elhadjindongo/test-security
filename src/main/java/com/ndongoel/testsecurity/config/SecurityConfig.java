@@ -4,28 +4,33 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return NoOpPasswordEncoder.getInstance(); // for the sake of testing
-    }
-
 
     private final AccessTokenAuthenticationProvider accessTokenAuthenticationProvider; //inject our custom provider
 
     public SecurityConfig(AccessTokenAuthenticationProvider accessTokenAuthenticationProvider) {
         this.accessTokenAuthenticationProvider = accessTokenAuthenticationProvider;
     }
+    /*
+    to perform auth for user that want to get a token
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(HttpSecurity http,
+                                                       DaoAuthenticationProvider daoAuthenticationProvider,
+                                                       AccessTokenAuthenticationProvider accessTokenAuthenticationProvider) throws Exception {
 
+        AuthenticationManagerBuilder authBuilder = http.getSharedObject(AuthenticationManagerBuilder.class);
+        authBuilder.authenticationProvider(daoAuthenticationProvider);
+        authBuilder.authenticationProvider(accessTokenAuthenticationProvider);
+        return authBuilder.build();
+    }
     /**
      * this allow to config the security, urls,cors, cqrs etc.
      * you can use wildcards in your endpoint path patterns to match multiple URLs. The patterns provided to request matchers support the following wildcards:
