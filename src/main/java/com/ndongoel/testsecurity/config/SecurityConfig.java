@@ -1,15 +1,26 @@
 package com.ndongoel.testsecurity.config;
 
 import com.ndongoel.testsecurity.service.MyUserServiceDetail;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.ott.OneTimeToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.ott.DefaultGenerateOneTimeTokenRequestResolver;
+import org.springframework.security.web.authentication.ott.GenerateOneTimeTokenRequestResolver;
+import org.springframework.security.web.authentication.ott.OneTimeTokenGenerationSuccessHandler;
+
+import java.io.IOException;
+import java.time.Duration;
 
 @Configuration
 public class SecurityConfig {
@@ -41,22 +52,37 @@ needed to authenticate user that requests a token
      * You can place wildcards at any point of the path to match any possible URL
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenAuthenticationProvider accessTokenAuthenticationProvider) throws Exception {
-        //inject our custom manager
-        MyConfigurer myConfigurer = new MyConfigurer();
-        http.apply(myConfigurer);
-        //as there is not many filterChain we can keep the code concise and get rid of MyConfigurer otherwise the above is recommended approach
-//        http.getSharedObject(AuthenticationManagerBuilder.class)
-//                .authenticationProvider(accessTokenAuthenticationProvider)
-//                .build();
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(HttpMethod.POST, "/signup", "/token").permitAll()
+                    auth.requestMatchers(HttpMethod.POST, "/signup", "/ott/**", "/login/ott").permitAll()
                             .anyRequest().authenticated();
                 }) //if not .authorizeHttpRequests() all endpoint is accessible
-//                .httpBasic(Customizer.withDefaults()) // if not config is overridden and there is no auth method and httpBasic is for testing stateless & is not ui customizable & Sent in the Authorization header with every request as a Base64-encoded string and formlogin is statefull & Submitted via an HTTP POST
-                .authenticationProvider(accessTokenAuthenticationProvider)
+                .oneTimeTokenLogin(ott ->
+                        //implements OneTimeTokenGenerationSuccessHandler() for more customizations
+                        ott
+                                .tokenGenerationSuccessHandler((_, response, oneTimeToken) -> {
+                                    response.setContentType("application/json");
+                                    response.getWriter().write(oneTimeToken.getTokenValue());
+                                })
+                                .successHandler((request, response, authentication) -> {
+                                            response.setContentType("application/json");
+                                            response.getWriter().write("Logged in as : " + authentication.getPrincipal());
+                                        }
+                                )
+                                .showDefaultSubmitPage(false)
+                )
                 .csrf(AbstractHttpConfigurer::disable) // otherwise post request is rejected via postman, swagger or angular etc.
                 .build();
+    }
+
+    @Bean
+    /**
+     * this is to customize the expiration time of the token
+     */
+    public GenerateOneTimeTokenRequestResolver generateOneTimeTokenRequestResolver(){
+        DefaultGenerateOneTimeTokenRequestResolver delegate = new DefaultGenerateOneTimeTokenRequestResolver();
+        delegate.setExpiresIn(Duration.ofMinutes(5));
+        return delegate;
     }
 }
